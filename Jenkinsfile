@@ -39,9 +39,9 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQube') {
-                    bat 'mvn sonar:sonar -Dsonar.projectKey=secondia'
-                }
+              withSonarQubeEnv('SonarQube-Local') {
+    bat 'mvn sonar:sonar -Dsonar.host.url=http://localhost:9000'
+}
             }
         }
     }
