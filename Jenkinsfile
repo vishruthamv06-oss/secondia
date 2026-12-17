@@ -3,8 +3,8 @@ pipeline {
     agent any
 
     tools {
-        jdk 'JDK25'
-        maven 'Maven3.10.2'
+        jdk 'JDK 25'
+        maven 'Maven-3.10.2'
     }
 
     stages {
@@ -12,36 +12,35 @@ pipeline {
         stage('Git Checkout') {
             steps {
                 checkout scm
-                echo 'secondia source code downloaded successfully'
+                echo 'secondia code downloaded successfully'
             }
         }
 
         stage('Build') {
             steps {
-                echo 'Building secondia Java project'
+                echo 'Building secondia project'
                 bat 'mvn clean compile'
             }
         }
 
         stage('Test') {
             steps {
-                echo 'Running JUnit test cases'
+                echo 'Running JUnit tests'
                 bat 'mvn test'
             }
         }
 
         stage('Package and Coverage') {
             steps {
-                echo 'Generating secondia package and coverage report'
+                echo 'Generating package and coverage'
                 bat 'mvn verify'
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
-                echo 'Analyzing secondia project'
                 withSonarQubeEnv('SonarQube') {
-                    bat 'mvn sonar:sonar -Dsonar.projectKey=secondia -Dsonar.projectName=secondia'
+                    bat 'mvn sonar:sonar -Dsonar.projectKey=secondia'
                 }
             }
         }
@@ -53,7 +52,7 @@ pipeline {
         }
 
         failure {
-            echo 'secondia pipeline execution failed!'
+            echo 'secondia pipeline failed!'
         }
     }
 }
