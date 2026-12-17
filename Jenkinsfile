@@ -3,56 +3,78 @@ pipeline {
     agent any
 
     tools {
-        jdk 'JDK 25'
-        maven 'Maven-3.10.2'
+        jdk 'JDK17'
+        maven 'Maven3'
+    }
+
+    environment {
+        IMAGE_NAME = 'vish2006/dockerhub-java-app'
+        IMAGE_TAG = 'latest'
     }
 
     stages {
 
-        stage('Git Checkout') {
+        stage('Checkout') {
             steps {
                 checkout scm
-                echo 'secondia code downloaded successfully'
             }
         }
 
-        stage('Build') {
+        stage('Maven Build') {
             steps {
-                echo 'Building secondia project'
-                bat 'mvn clean compile'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                echo 'Running JUnit tests'
-                bat 'mvn test'
-            }
-        }
-
-        stage('Package and Coverage') {
-            steps {
-                echo 'Generating package and coverage'
-                bat 'mvn verify'
+                bat 'mvn -B clean package'
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
-              withSonarQubeEnv('SonarQube-Local') {
-    bat 'mvn sonar:sonar -Dsonar.host.url=http://localhost:9000'
-}
+                withSonarQubeEnv('SonarQube-Local') {
+                    bat 'mvn -B sonar:sonar -Dsonar.projectKey=dockerhub-java-app'
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                bat 'docker build -t %IMAGE_NAME%:%IMAGE_TAG% .'
+            }
+        }
+
+        stage('Docker Hub Login and Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    bat '''
+                    @echo off
+                    echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
+                    if errorlevel 1 exit /b 1
+
+                    docker push %IMAGE_NAME%:%IMAGE_TAG%
+                    if errorlevel 1 exit /b 1
+
+                    docker logout
+                    '''
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'secondia pipeline executed successfully!'
+            echo 'Successfully built, analyzed and pushed Docker image!'
         }
 
         failure {
-            echo 'secondia pipeline failed!'
+            echo 'Pipeline failed. Check Console Output.'
+        }
+
+        always {
+            echo 'Pipeline execution completed.'
         }
     }
 }
